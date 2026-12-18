@@ -200,10 +200,10 @@ class ImageDownloaderApp:
         separator = ttk.Separator(self.root)
         separator.pack(fill="x", padx=10)
 
-        gallery_frame = ttk.Frame(self.root, padding=10)
-        gallery_frame.pack(fill="both", expand=True)
-        self.canvas = tk.Canvas(gallery_frame, background="#f2f2f2", highlightthickness=0)
-        scrollbar = ttk.Scrollbar(gallery_frame, orient="vertical", command=self.canvas.yview)
+        self.gallery_frame = ttk.Frame(self.root, padding=10)
+        self.gallery_frame.pack(fill="both", expand=True)
+        self.canvas = tk.Canvas(self.gallery_frame, background="#f2f2f2", highlightthickness=0)
+        scrollbar = ttk.Scrollbar(self.gallery_frame, orient="vertical", command=self.canvas.yview)
         self.thumbnail_grid = ttk.Frame(self.canvas)
         self.canvas.configure(yscrollcommand=scrollbar.set)
         self.canvas.pack(side="left", fill="both", expand=True)
@@ -213,6 +213,7 @@ class ImageDownloaderApp:
             "<Configure>",
             lambda event: self.canvas.configure(scrollregion=self.canvas.bbox("all")),
         )
+        self.root.bind_all("<MouseWheel>", self.scroll_thumbnails)
 
         self.status_var = tk.StringVar(value="Ready")
         ttk.Label(self.root, textvariable=self.status_var, anchor="w", padding=(10, 6)).pack(
@@ -242,6 +243,12 @@ class ImageDownloaderApp:
         self.skipped_text.configure(yscrollcommand=skipped_scrollbar.set)
         self.skipped_text.pack(side="left", fill="both", expand=True)
         skipped_scrollbar.pack(side="right", fill="y")
+
+    def scroll_thumbnails(self, event):
+        widget = self.root.winfo_containing(event.x_root, event.y_root)
+        gallery = str(self.gallery_frame)
+        if widget and (str(widget) == gallery or str(widget).startswith(gallery + ".")):
+            self.canvas.yview_scroll(int(-event.delta / 120), "units")
 
     def choose_folder(self):
         folder = filedialog.askdirectory(initialdir=self.folder_var.get() or None)
