@@ -30,6 +30,7 @@
 - Grey Convert to PNG when no unconverted or non-PNG images remain.
 - Reserve a status line for the current page, errors, and final summary.
 - Add a thumbnail grid for supported images in the selected folder.
+- Double-clicking a thumbnail or its filename opens the image in the default Windows image app; if the file is gone, report it in the status line and refresh the grid.
 
 ## 4. Worker and UI communication
 

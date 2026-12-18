@@ -14,6 +14,7 @@ This project is building an Image Downloader Windows 11 App. Key features:
 - Has an "Open folder" button that opens the target folder in Explorer
 - Has a "Convert to PNG" button that converts all images in the target folder to .png in the same folder, then asks whether to delete the original images. It is greyed out when every image in the folder is already PNG (or already has a PNG with the same name)
 - When a folder is selected, shows thumbnails of the images already in it. Newly downloaded images are added as they are saved, and the view refreshes when a crawl or PNG conversion finishes
+- Double-clicking a thumbnail opens the image in the default Windows image viewer
 - Shows a status line with the current page, errors and a final summary
 
 ## Limitations

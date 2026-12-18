@@ -729,11 +729,23 @@ class ImageDownloaderApp:
         self.thumbnail_paths.add(path)
         cell = ttk.Frame(self.thumbnail_grid, padding=6)
         cell.grid(row=index // columns, column=index % columns, sticky="n")
-        ttk.Label(cell, image=photo).pack()
+        image_label = ttk.Label(cell, image=photo)
+        image_label.pack()
         name = os.path.basename(path)
         if len(name) > 22:
             name = name[:19] + "..."
-        ttk.Label(cell, text=name).pack()
+        name_label = ttk.Label(cell, text=name)
+        name_label.pack()
+        for label in (image_label, name_label):
+            label.bind("<Double-Button-1>", lambda event: self.open_image(path))
+
+    def open_image(self, path):
+        if not os.path.isfile(path):
+            self.status_var.set(f"Image no longer exists: {os.path.basename(path)}")
+            self.refresh_thumbnails()
+            self.update_convert_button()
+            return
+        os.startfile(path)
 
     def update_convert_button(self):
         folder = self.folder_var.get().strip()
