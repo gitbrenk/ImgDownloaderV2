@@ -10,7 +10,7 @@ This project is building an Image Downloader Windows 11 App. Key features:
 - The app will allow user to specify whether to download from cross-domain URLs. This applies to both followed links and images. Enabled by default
 - Has an optional "Only follow links containing" text field. When set, only links containing that text are followed (e.g. a gallery id, to keep the crawl inside one multi-page gallery whose images are on another domain)
 - If an image with the same name already exists in the target folder, prompts the user to Replace, Skip or Skip all
-- Has Download and Stop buttons. Stop ends the crawl after the current download
+- Has Download and Stop buttons. Stop ends the crawl after the current download, or a PNG conversion after the current image
 - Has an "Open folder" button that opens the target folder in Explorer
 - Has a "Convert to PNG" button that converts all images in the target folder to .png in the same folder, then asks whether to delete the original images. It is greyed out when every image in the folder is already PNG (or already has a PNG with the same name)
 - When a folder is selected, shows thumbnails of the images already in it. Newly downloaded images are added as they are saved, and the view refreshes when a crawl or PNG conversion finishes

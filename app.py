@@ -126,6 +126,9 @@ class ImageDownloaderApp:
         self.skip_all_duplicates = False
         self.thumbnail_refs = []
         self.thumbnail_paths = set()
+        self.pending_thumbnails = []
+        self.thumbnail_job = None
+        self.stop_message = ""
         self.skipped_urls = []
 
         self.url_var = tk.StringVar()
@@ -303,6 +306,7 @@ class ImageDownloaderApp:
         self.skip_all_duplicates = False
         self.download_button.config(state="disabled")
         self.stop_button.config(state="normal")
+        self.stop_message = "Stopping after the current download..."
         self.status_var.set("Starting crawl...")
         options = {
             "start_url": start_url,
@@ -319,7 +323,7 @@ class ImageDownloaderApp:
         if self.worker_active:
             self.stop_requested.set()
             self.stop_button.config(state="disabled")
-            self.status_var.set("Stopping after the current download...")
+            self.status_var.set(self.stop_message)
 
     def download_worker(self, options):
         summary = {
@@ -553,7 +557,9 @@ class ImageDownloaderApp:
         self.worker_active = True
         self.stop_requested.clear()
         self.download_button.config(state="disabled")
-        self.stop_button.config(state="disabled")
+        self.stop_button.config(state="normal")
+        self.update_convert_button()
+        self.stop_message = "Stopping after the current image..."
         self.status_var.set("Converting images...")
         threading.Thread(target=self.conversion_worker, args=(folder, candidates), daemon=True).start()
 
@@ -573,7 +579,6 @@ class ImageDownloaderApp:
                     image.save(output, "PNG")
                 converted.append(source)
                 self.events.put(("status", f"Converted {os.path.basename(source)}"))
-                self.events.put(("refresh",))
             except (OSError, Image.UnidentifiedImageError) as exc:
                 failed += 1
                 self.events.put(("status", f"Convert error: {os.path.basename(source)} - {exc}"))
@@ -581,13 +586,11 @@ class ImageDownloaderApp:
         if converted:
             self.events.put(("prompt_delete", converted))
         summary = {"converted": len(converted), "failed": failed}
-        self.events.put(
-            (
-                "conversion_complete",
-                f"PNG conversion complete. {len(converted)} converted.",
-                summary,
-            )
-        )
+        if self.stop_requested.is_set():
+            final = "PNG conversion stopped."
+        else:
+            final = "PNG conversion complete."
+        self.events.put(("conversion_complete", final, summary))
 
     def poll_events(self):
         try:
@@ -600,9 +603,6 @@ class ImageDownloaderApp:
                     self.add_skipped_url(event[1], event[2])
                 elif kind == "saved":
                     self.add_thumbnail(event[1])
-                elif kind == "refresh":
-                    self.refresh_thumbnails()
-                    self.update_convert_button()
                 elif kind == "prompt_duplicate":
                     self.prompt_duplicate(event[1], event[2], event[3])
                 elif kind == "prompt_delete":
@@ -691,6 +691,9 @@ class ImageDownloaderApp:
         self.skipped_text.config(state="disabled")
 
     def refresh_thumbnails(self):
+        if self.thumbnail_job:
+            self.root.after_cancel(self.thumbnail_job)
+            self.thumbnail_job = None
         for widget in self.thumbnail_grid.winfo_children():
             widget.destroy()
         self.thumbnail_refs.clear()
@@ -715,8 +718,16 @@ class ImageDownloaderApp:
             )
             return
 
-        for path in files:
-            self.add_thumbnail(path)
+        self.pending_thumbnails = files
+        self.load_next_thumbnail()
+
+    def load_next_thumbnail(self):
+        # One image per timer tick, so decoding a large folder does not freeze the UI.
+        self.add_thumbnail(self.pending_thumbnails.pop(0))
+        if self.pending_thumbnails:
+            self.thumbnail_job = self.root.after(10, self.load_next_thumbnail)
+        else:
+            self.thumbnail_job = None
 
     def add_thumbnail(self, path):
         if path in self.thumbnail_paths:
