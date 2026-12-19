@@ -75,7 +75,8 @@
 - Consider an existing PNG with the same base name an already-covered target and skip conversion.
 - Run conversion in the background thread.
 - Preserve the target folder's existing filename for the source and write the base-name `.png` beside it.
-- Refresh the thumbnail view after conversion.
+- Stop ends the conversion after the current image; images already converted are kept.
+- Refresh the thumbnail view once after conversion, loading thumbnails one at a time so the UI stays responsive.
 - Ask once after conversion whether to delete original source images.
 - Delete only successfully converted originals.
 - Update the Convert button state after refresh.
