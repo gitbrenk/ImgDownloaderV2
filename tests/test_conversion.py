@@ -5,6 +5,7 @@ import tkinter as tk
 import unittest
 from unittest.mock import patch
 
+import httpx
 from PIL import Image
 
 import app
@@ -61,6 +62,39 @@ class ConversionTest(unittest.TestCase):
         self.assertLessEqual(self.png_count(), 1)
         self.assertIn("stopped", self.app.status_var.get())
         self.assertEqual(str(self.app.convert_button["state"]), "normal")
+
+    def add_oversized_image(self):
+        # Pillow raises DecompressionBombError above twice MAX_IMAGE_PIXELS.
+        limit = patch.object(Image, "MAX_IMAGE_PIXELS", 2600)
+        limit.start()
+        self.addCleanup(limit.stop)
+        path = os.path.join(self.folder, "0-oversized.jpg")
+        Image.new("RGB", (100, 100)).save(path)
+        return path
+
+    def test_conversion_continues_past_oversized_image(self):
+        self.add_oversized_image()
+        self.app.start_conversion()
+        self.run_until(lambda: not self.app.worker_active)
+        self.assertEqual(self.png_count(), 5)
+        self.assertIn("failed: 1", self.app.status_var.get())
+
+    def test_thumbnails_continue_past_oversized_image(self):
+        self.add_oversized_image()
+        self.app.refresh_thumbnails()
+        self.run_until(lambda: len(self.app.thumbnail_paths) == 5)
+
+    def test_oversized_download_is_reported_as_failed(self):
+        with open(self.add_oversized_image(), "rb") as image_file:
+            data = image_file.read()
+        transport = httpx.MockTransport(
+            lambda request: httpx.Response(200, headers={"content-type": "image/jpeg"}, content=data)
+        )
+        with httpx.Client(transport=transport) as client:
+            outcome = self.app.download_one_image(
+                client, "https://example.com/big.jpg", self.folder, 1, 1
+            )
+        self.assertEqual(outcome, "failed")
 
 
 if __name__ == "__main__":
