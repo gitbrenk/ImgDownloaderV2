@@ -542,7 +542,7 @@ class ImageDownloaderApp:
             self.events.put(("status", f"Saved {filename}"))
             self.events.put(("saved", target))
             return "downloaded"
-        except (httpx.HTTPError, OSError, Image.UnidentifiedImageError) as exc:
+        except (httpx.HTTPError, OSError, Image.UnidentifiedImageError, Image.DecompressionBombError) as exc:
             self.events.put(("status", f"Image error: {url} - {exc}"))
             return "failed"
 
@@ -579,7 +579,7 @@ class ImageDownloaderApp:
                     image.save(output, "PNG")
                 converted.append(source)
                 self.events.put(("status", f"Converted {os.path.basename(source)}"))
-            except (OSError, Image.UnidentifiedImageError) as exc:
+            except (OSError, Image.UnidentifiedImageError, Image.DecompressionBombError) as exc:
                 failed += 1
                 self.events.put(("status", f"Convert error: {os.path.basename(source)} - {exc}"))
 
@@ -739,7 +739,7 @@ class ImageDownloaderApp:
             with Image.open(path) as image:
                 image.thumbnail((150, 150))
                 photo = ImageTk.PhotoImage(image.copy())
-        except (OSError, Image.UnidentifiedImageError):
+        except (OSError, Image.UnidentifiedImageError, Image.DecompressionBombError):
             return
         columns = 5
         index = len(self.thumbnail_refs)

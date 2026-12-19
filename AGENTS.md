@@ -22,6 +22,7 @@ This project is building an Image Downloader Windows 11 App. Key features:
 
 - SVG images, CSS background images and lazy-loaded `data-src` images are not downloaded
 - No login support: images only available to logged-in users (e.g. original-size files behind a gallery's "full image" link) are not downloaded; the size shown to anonymous visitors is saved instead
+- Images over about 179 megapixels are not downloaded, converted or shown as thumbnails (Pillow safety limit); downloads and conversions count them as failed
 - The link filter is plain text matching, not a pattern or regular expression
 - Sites behind Cloudflare or similar bot checks are supported: the app will bypass these checks
 
